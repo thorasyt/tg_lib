@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TG UI</title>
+  <link rel="stylesheet" href="index.css">
+  <style>
+    html, body, #root {
+      background: transparent !important;
+    }
+  </style>
+  <script>
+    // Suppress Tailwind CDN production warning in console
+    const suppressWarn = console.warn;
+    console.warn = function(...args) {
+      if (args[0] && typeof args[0] === 'string' && args[0].includes('cdn.tailwindcss.com')) return;
+      suppressWarn.apply(console, args);
+    };
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="index.js"></script>
+  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>
+    // Custom createIcons implementation to append SVG inside the element instead of replacing it,
+    // which prevents React's render/unmount tree from throwing "removeChild on Node" errors.
+    (function() {
+      if (window.lucide) {
+        window.lucide.createIcons = function() {
+          const elements = document.querySelectorAll('[data-lucide]');
+          elements.forEach(el => {
+            const iconName = el.getAttribute('data-lucide');
+            if (!iconName) return;
+            
+            const currentIcon = el.getAttribute('data-lucide-current');
+            if (currentIcon === iconName) {
+              const svg = el.querySelector('svg');
+              if (svg) {
+                const customClass = el.getAttribute('class') || '';
+                svg.setAttribute('class', `lucide lucide-${iconName} ${customClass}`);
+                const style = el.getAttribute('style') || '';
+                if (style) {
+                  svg.setAttribute('style', style);
+                } else {
+                  svg.removeAttribute('style');
+                }
+              }
+              return;
+            }
+            
+            const camelCaseName = iconName.replace(/-([a-z0-9])/g, g => g[1].toUpperCase());
+            const pascalCaseName = camelCaseName.charAt(0).toUpperCase() + camelCaseName.slice(1);
+            
+            const icon = window.lucide.icons[iconName] 
+                      || window.lucide.icons[camelCaseName] 
+                      || window.lucide.icons[pascalCaseName];
+                      
+            if (icon) {
+              const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+              
+              // Determine if icon is [tag, attrs, children] (wrapper format) or [ [tag, attrs], ... ] (flat children format)
+              const isWrapperFormat = Array.isArray(icon) && typeof icon[0] === 'string' && Array.isArray(icon[2]);
+              
+              if (isWrapperFormat) {
+                const svgAttrs = icon[1] || {};
+                for (const [key, val] of Object.entries(svgAttrs)) {
+                  svg.setAttribute(key, val);
+                }
+              } else {
+                // Apply standard SVG attributes for Lucide icons
+                svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+                svg.setAttribute('width', '24');
+                svg.setAttribute('height', '24');
+                svg.setAttribute('viewBox', '0 0 24 24');
+                svg.setAttribute('fill', 'none');
+                svg.setAttribute('stroke', 'currentColor');
+                svg.setAttribute('stroke-width', '2');
+                svg.setAttribute('stroke-linecap', 'round');
+                svg.setAttribute('stroke-linejoin', 'round');
+              }
+              
+              const customClass = el.getAttribute('class') || '';
+              svg.setAttribute('class', `lucide lucide-${iconName} ${customClass}`);
+              
+              const style = el.getAttribute('style') || '';
+              if (style) {
+                svg.setAttribute('style', style);
+              }
+              
+              const children = isWrapperFormat ? icon[2] : icon;
+              if (Array.isArray(children)) {
+                children.forEach(child => {
+                  if (Array.isArray(child) && child[0]) {
+                    const childNode = document.createElementNS('http://www.w3.org/2000/svg', child[0]);
+                    const childAttrs = child[1] || {};
+                    for (const [key, val] of Object.entries(childAttrs)) {
+                      childNode.setAttribute(key, val);
+                    }
+                    svg.appendChild(childNode);
+                  }
+                });
+              }
+              
+              el.innerHTML = '';
+              el.appendChild(svg);
+              el.setAttribute('data-lucide-current', iconName);
+            }
+          });
+        };
+      }
+      
+      setInterval(function() {
+        if (window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }, 100);
+    })();
+  </script>
+</body>
+</html>
